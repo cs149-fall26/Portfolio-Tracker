@@ -1,0 +1,8 @@
+ticker,shares,cost_basis,current_price,sector
+AAPL,39.0,180.0,349.31,Technology
+MSFT,15.0,380.0,457.88,Technology
+JPM,20.0,210.0,313.61,Financials
+KO,30.0,65.0,95.66,Consumer Staples
+XOM,20.0,115.0,164.01,Energy
+WMT,10.0,90.0,124.69,Consumer Staples
+DIS,15.0,95.0,132.57,Communication Services

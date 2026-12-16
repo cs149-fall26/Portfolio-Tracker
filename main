@@ -1,0 +1,211 @@
+"""Main program for the portfolio tracker."""
+
+from portfolio import (
+    load_holdings,
+    position_value,
+    position_gain,
+    position_return_pct,
+    total_value,
+    total_gain,
+    allocation_by_key,
+    find_concentrated,
+    best_and_worst,
+    add_holding,
+    add_shares,
+    save_holdings,
+    show_allocation_chart,
+)
+
+DATA_PATH = "holdings.csv"
+
+
+def get_float(prompt):
+    """Get a valid number from the user.
+
+    Returns:
+        float: The valid number entered by the user.
+    """
+    while True:
+        try:
+            number = float(input(prompt))
+            return number
+        except ValueError:
+            print("Please enter a valid number.")
+
+
+def show_summary(holdings):
+    """Display all portfolio information."""
+
+    if len(holdings) == 0:
+        print("\nYour portfolio is empty.")
+        return
+
+    print("\n========== PORTFOLIO SUMMARY ==========")
+
+    # Display total portfolio information
+    print(f"Total Value: ${total_value(holdings):,.2f}")
+    print(f"Total Gain/Loss: ${total_gain(holdings):,.2f}")
+
+    # Display individual holdings
+    print("\nIndividual Holdings:")
+
+    for holding in holdings:
+        ticker = holding["ticker"]
+
+        value = position_value(holding)
+        gain = position_gain(holding)
+        return_percentage = position_return_pct(holding)
+
+        print(f"\nStock: {ticker}")
+        print(f"Shares: {holding['shares']}")
+        print(f"Current Price: ${holding['current_price']:.2f}")
+        print(f"Market Value: ${value:,.2f}")
+        print(f"Gain/Loss: ${gain:,.2f}")
+        print(f"Return: {return_percentage:.2f}%")
+
+    # Display sector allocation
+    print("\n========== SECTOR ALLOCATION ==========")
+
+    sector_allocation = allocation_by_key(holdings, "sector")
+
+    for sector in sector_allocation:
+        percentage = sector_allocation[sector]
+        print(f"{sector}: {percentage:.2f}%")
+
+    # Display individual ticker allocation
+    print("\n========== TICKER CONCENTRATION ==========")
+
+    ticker_allocation = allocation_by_key(holdings, "ticker")
+
+    for ticker in ticker_allocation:
+        percentage = ticker_allocation[ticker]
+        print(f"{ticker}: {percentage:.2f}% of portfolio")
+
+    # Display concentration warnings
+    print("\n========== CONCENTRATION WARNINGS ==========")
+
+    warnings = find_concentrated(holdings, 20)
+
+    if len(warnings) > 0:
+        for ticker in warnings:
+            print(f"WARNING: {ticker} exceeds 20% of your portfolio.")
+    else:
+        print("No stocks exceed 20% of your portfolio.")
+
+    # Display best and worst performing stocks
+    print("\n========== STOCK PERFORMANCE ==========")
+
+    best, worst = best_and_worst(holdings)
+
+    print(f"Best Performing Stock: {best}")
+    print(f"Worst Performing Stock: {worst}")
+
+    print("\n==========================================")
+
+
+def main():  # noqa: C901
+    """Run the portfolio tracker."""
+
+    try:
+        holdings = load_holdings(DATA_PATH)
+
+    except FileNotFoundError:
+        print("Could not find holdings.csv.")
+        return
+
+    except (ValueError, KeyError) as error:
+        print(f"Error loading portfolio: {error}")
+        return
+
+    # Main program menu
+    while True:
+        print("\n========== PORTFOLIO MENU ==========")
+        print("1. View Portfolio Summary")
+        print("2. Add a New Stock")
+        print("3. Buy or Sell Shares")
+        print("4. Save Portfolio")
+        print("5. View Allocation Chart")
+        print("6. Exit")
+        print("====================================")
+
+        choice = input("Enter your choice: ").strip()
+
+        # Option 1: Display portfolio
+        if choice == "1":
+            show_summary(holdings)
+
+        # Option 2: Add a new stock
+        elif choice == "2":
+            try:
+                ticker = input("Enter stock ticker: ").strip().upper()
+                shares = get_float("Enter number of shares: ")
+                cost_basis = get_float("Enter purchase price: ")
+                current_price = get_float("Enter current stock price: ")
+                sector = input("Enter stock sector: ").strip()
+
+                add_holding(holdings, ticker, shares, cost_basis, current_price, sector)
+
+                save_holdings(DATA_PATH, holdings)
+
+                print(f"{ticker} was successfully added.")
+
+            except ValueError as error:
+                print(f"Error: {error}")
+
+        # Option 3: Buy or sell shares
+        elif choice == "3":
+            try:
+                ticker = input("Enter stock ticker: ").strip().upper()
+
+                shares_change = get_float("Enter shares to buy (+) or sell (-): ")
+
+                if shares_change == 0:
+                    print("No changes were made.")
+
+                elif shares_change > 0:
+                    purchase_price = get_float("Enter purchase price per share: ")
+
+                    add_shares(holdings, ticker, shares_change, purchase_price)
+
+                    save_holdings(DATA_PATH, holdings)
+
+                    print(f"Bought {shares_change} shares of {ticker}.")
+
+                else:
+                    add_shares(holdings, ticker, shares_change, 0)
+
+                    save_holdings(DATA_PATH, holdings)
+
+                    print(f"Sold {-shares_change} shares of {ticker}.")
+
+            except ValueError as error:
+                print(f"Error: {error}")
+
+        # Option 4: Save portfolio
+        elif choice == "4":
+            try:
+                save_holdings(DATA_PATH, holdings)
+                print("Portfolio successfully saved.")
+
+            except OSError:
+                print("There was a problem saving the portfolio.")
+
+        elif choice == "5":
+            show_allocation_chart(holdings)
+
+        # Option 5: Exit program
+        elif choice == "6":
+            try:
+                save_holdings(DATA_PATH, holdings)
+                print("Portfolio saved. Goodbye!")
+                break
+
+            except OSError:
+                print("Could not save portfolio.")
+
+        else:
+            print("Invalid choice. Please enter 1 through 5.")
+
+
+if __name__ == "__main__":
+    main()
